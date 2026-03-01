@@ -1,0 +1,238 @@
+# ============================================================================
+# Agentic AI Framework - Git Ignore Configuration
+# ============================================================================
+# This file ensures sensitive data and temporary files are NOT committed to GitHub
+# ============================================================================
+
+# ============================================================================
+# SENSITIVE FILES - CRITICAL - Never commit these!
+# ============================================================================
+
+# Environment variables (API keys, secrets, tokens)
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+.env.staging
+
+# Secrets and credentials
+config/secrets.yml
+config/secrets.yaml
+config/secrets.json
+secrets.yml
+secrets.yaml
+secrets.json
+credentials.json
+credentials.yml
+credentials.yaml
+credentials/
+secrets/
+
+# API keys and tokens (common patterns)
+api_key.txt
+api_keys.json
+private_key.pem
+private_key.json
+auth_tokens.json
+tokens.json
+
+# ============================================================================
+# PYTHON - Standard Python exclusions
+# ============================================================================
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Virtual environments
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+virtualenv/
+conda-env/
+
+# ============================================================================
+# IDE - Editor specific files
+# ============================================================================
+
+# VS Code
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+*~
+\#*
+\#*#
+.#*
+
+# ============================================================================
+# TESTING - Test artifacts and coverage
+# ============================================================================
+
+# Pytest
+.pytest_cache/
+.pytest_cache/
+pytest_cache/
+.pytest_cache/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+coverage.json
+htmlcov/
+.tox/
+
+# Hypothesis
+.hypothesis/
+
+# ============================================================================
+# TYPE CHECKING - Linter cache
+# ============================================================================
+
+# MyPy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.mypy_cache/
+*.pyi
+
+# Pylint
+.pylintrc
+.pylint_cache/
+
+# Black
+.black_cache/
+.pyproject.toml.bak
+
+# ============================================================================
+# BUILD - Build artifacts and distributions
+# ============================================================================
+
+# Build directories
+build/
+dist/
+target/
+bin/
+out/
+
+# Python package artifacts
+*.egg
+*.egg-info/
+dist-info/
+*.whl
+*.tar.gz
+*.zip
+
+# ============================================================================
+# LOGS - Application and server logs
+# ============================================================================
+
+*.log
+logs/
+log/
+*.log.*
+
+# ============================================================================
+# DATABASE - Local databases and data files
+# ============================================================================
+
+*.db
+*.sqlite
+*.sqlite3
+data/
+database/
+
+# ============================================================================
+# JUPYTER - Notebook files and checkpoints
+# ============================================================================
+
+.ipynb_checkpoints/
+*.ipynb
+*.ipynb_checkpoints/
+
+# ============================================================================
+# DOCUMENTATION - Generated documentation
+# ============================================================================
+
+docs/_build/
+docs/.doctrees/
+site/
+
+# ============================================================================
+# OPERATING SYSTEM - OS-specific files
+# ============================================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux
+.directory
+*~
+
+# ============================================================================
+# RUST - Rust target directory (if applicable)
+# ============================================================================
+
+# Rust build artifacts
+infrastructure/ipc/iceoryx2_adapter_rust/target/
+**/Cargo.lock
+infrastructure/ipc/iceoryx2_adapter_rust/**/*.rlib
+
+# ============================================================================
+# BACKUP - Backup files
+# ============================================================================
+
+*.bak
+*.backup
+*.tmp
+*.old
+*_orig
+
+# ============================================================================
+# MISC - Other miscellaneous files
+# ============================================================================
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.swp
+*.swn
+core
+
+# ============================================================================
+# END
+# ============================================================================
