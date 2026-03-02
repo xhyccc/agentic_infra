@@ -179,14 +179,18 @@ async def test_reactive_path():
 
     # Initialize coordinator and orchestrator with mock repositories
     coordinator = AgentCoordinator(
+        tenant_id="test_tenant",
         agent_repository=InMemoryAgentRepository(),
         task_repository=InMemoryTaskRepository(),
+        state_repository=InMemoryStateRepository(),
         communication_port=MockCommunicationPort(),
     )
-
+    
     orchestrator = TaskOrchestrator(
+        tenant_id="test_tenant",
         task_repository=InMemoryTaskRepository(),
         state_repository=InMemoryStateRepository(),
+        communication_port=MockCommunicationPort(),
     )
 
     # Initialize agent

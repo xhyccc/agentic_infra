@@ -152,7 +152,7 @@ class TestAgentCoordinator:
         task_repo = InMemoryTaskRepository()
         comm_port = InMemoryCommunicationPort()
 
-        coordinator = AgentCoordinator(
+        coordinator = AgentCoordinator(tenant_id="test_tenant", 
             agent_repository=agent_repo,
             task_repository=task_repo,
             communication_port=comm_port,
@@ -186,7 +186,7 @@ class TestAgentCoordinator:
 
         await agent_repo.save(agent)
 
-        coordinator = AgentCoordinator(
+        coordinator = AgentCoordinator(tenant_id="test_tenant", 
             agent_repository=agent_repo,
             task_repository=task_repo,
             communication_port=comm_port,
@@ -276,14 +276,39 @@ class TestContextManager:
         assert context.agent_id == agent_id
 
     @pytest.mark.asyncio
+    async def test_get_or_create_context_new(self):
+        """Test creating new context."""
+        state_repo = InMemoryStateRepository()
+        
+        context_manager = ContextManager(
+            tenant_id="test_tenant",
+            state_repository=state_repo,
+        )
+        
+        conversation_id = uuid4()
+        agent_id = uuid4()
+        
+        context = await context_manager.get_or_create_context(
+            conversation_id=conversation_id,
+            agent_id=agent_id,
+            tenant_context=None,  # Simplified
+        )
+        
+        assert context.conversation_id == conversation_id
+        assert context.agent_id == agent_id
+    
+    @pytest.mark.asyncio
     async def test_rehydrate_state_not_found(self):
         """Test rehydration with non-existent message."""
         state_repo = InMemoryStateRepository()
-
-        context_manager = ContextManager(state_repository=state_repo)
-
+        
+        context_manager = ContextManager(
+            tenant_id="test_tenant",
+            state_repository=state_repo,
+        )
+        
         message_id = uuid4()
-
-        context = await context_manager.rehydrate_state(message_id)
-
+        
+        context = await context_manager.rehydrate_state(message_id, tenant_context=None)
+        
         assert context is None

@@ -11,7 +11,6 @@ from datetime import datetime
 
 from core.application.ports import StateRepository
 from core.domain import ConversationContext, SessionRehydration, TaskExecution
-from .idempotency import IdempotencyKey
 
 
 class DynamoDBStateRepository(StateRepository):
