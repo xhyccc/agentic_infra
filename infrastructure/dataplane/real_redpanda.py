@@ -41,14 +41,14 @@ class RealRedpandaProducer:
             "acks": "all",
             "enable.idempotence": False,
             "message.max.bytes": 1048576,
-            "queue.buffering.max.bytes": 1048576,
             "linger.ms": 0,
             "request.timeout.ms": 30000,
         }
 
         try:
             self.producer = Producer(config)
-            self.producer.poll(0).get_metadata()
+            # Verify connection by fetching metadata
+            self.producer.list_topics(timeout=10)
 
         except Exception as e:
             raise ConnectionError(f"Failed to connect to Redpanda: {e}")
@@ -69,22 +69,35 @@ class RealRedpandaProducer:
 
         message = json.dumps(event).encode("utf-8")
 
+        if key:
+            key = key.encode("utf-8")
+
         self.producer.poll(0)
 
         try:
-            future = self.producer.send_and_wait(
+            # Create a future to await the delivery report
+            loop = asyncio.get_running_loop()
+            future = loop.create_future()
+
+            def delivery_report(err, msg):
+                if err is not None:
+                    loop.call_soon_threadsafe(future.set_exception, PublishingError(f"Delivery failed: {err}"))
+                else:
+                    loop.call_soon_threadsafe(future.set_result, None)
+
+            self.producer.produce(
                 topic=self.topic,
                 key=key,
                 value=message,
-            headers={
-                    "agent_id": self.client_id,
-                    "timestamp": str(event.get("timestamp", 0)),
+                headers={
+                    "agent_id": self.client_id.encode("utf-8"),
+                    "timestamp": str(event.get("timestamp", 0)).encode("utf-8"),
                 },
-                partition=self.topic,
+                callback=delivery_report,
             )
 
-            future.get(timeout=10)  # 10 second timeout
-            future.result()
+            # Wait for delivery
+            await future
 
         except Exception as e:
             raise PublishingError(f"Failed to publish to Redpanda: {e}")

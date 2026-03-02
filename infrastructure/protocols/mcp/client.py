@@ -7,7 +7,7 @@ import asyncio
 import json
 from typing import Any, Dict, List, Optional
 
-from .server import MCPServer, MCPRequest, MCPResponse
+from .server import MCPRequest, MCPResponse
 
 
 class MCPClient:
@@ -53,9 +53,9 @@ class MCPClient:
         )
 
         response = await self._send_request(request)
-        self.capabilities = response.get("result", {}).get("capabilities", {})
+        self.capabilities = response.result.get("capabilities", {}) if isinstance(response.result, dict) else {}
 
-        return response
+        return response.result or {}
 
     async def list_tools(self) -> List[Dict[str, Any]]:
         """List available tools from server.
@@ -64,10 +64,11 @@ class MCPClient:
             List of tool definitions
         """
         request = MCPRequest(method="tools/list")
-        response_data = await self._send_request(request)
-        response = MCPResponse(**response_data)
+        response = await self._send_request(request)
 
-        return response.result.get("tools", []) if response.result else []
+        if response.result and isinstance(response.result, dict):
+            return response.result.get("tools", [])
+        return []
 
     async def call_tool(
         self,
@@ -91,9 +92,8 @@ class MCPClient:
             },
         )
 
-        response_data = await self._send_request(request)
-        response = MCPResponse(**response_data)
-        return response.result if response.result else {}
+        response = await self._send_request(request)
+        return response.result if isinstance(response.result, dict) else {}
 
     async def _send_request(self, request: MCPRequest) -> MCPResponse:
         """Send JSON-RPC request via configured transport.

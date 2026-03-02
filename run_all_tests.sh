@@ -1,5 +1,5 @@
-#!/usr/bin/env
-# Run all standalone tests and show summary.
+#!/usr/bin/env bash
+# Run all tests and show summary.
 
 set -e
 
@@ -7,84 +7,41 @@ set -e
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
 
 echo ""
 echo "==================================================================="
-echo "Agentic AI Framework - Running All Standalone Tests"
+echo "Agentic AI Framework - Running All Tests"
 echo "==================================================================="
 echo ""
 
 # Directory
-STANDALONE_DIR="/Users/haoyi/Desktop/agentic_infra/tests/standalone"
-cd "$STANDALONE_DIR" || exit 1
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$PROJECT_DIR" || exit 1
 
-# Run tests
-TOTAL_TESTS=44
-TOTAL_PASS=0
-TOTAL_FAIL=0
-
-# Test 1: Domain tests (9 tests)
-echo "${GREEN}[1/9]${NC} Domain Tests"
-python /Users/haoyi/desktop/agentic_infra/tests/standalone/standalone_agent.py 2>&1
-if [ $? -eq 0 ]; then
-    echo "    ${GREEN}✓ All PASSED${NC}"
-    TOTAL_PASS=$((TOTAL_PASS + 9))
-else
-    echo "    ${RED}✗ FAILED${NC}"
-    TOTAL_FAIL=$((TOTAL_FAIL + 9))
-fi
-
+# Run pytest
+echo "${BLUE}Running pytest...${NC}"
 echo ""
 
-# Test 2: Integration tests (2 tests)
-echo "${YELLOW}[2/2]${NC} Integration Tests"
-python /Users/haoyi/desktop/agentic_infra/tests/standalone/standalone_coordinator.py 2>&1
-if [ $? -eq 0 ]; then
-    echo "    ${GREEN}✓ All PASSED${NC}"
-    TOTAL_PASS=$((TOTAL_PASS + 25))
-else
-    echo "    ${RED}✗ FAILED${NC}"
-    TOTAL_FAIL=$((TOTAL_FAIL + 25))
-fi
+# Use a temporary file for results
+TEST_RESULTS_FILE=$(mktemp)
 
-echo ""
+# Run pytest and capture output to both console and file
+# We use set +e here because pytest returns non-zero if tests fail, 
+# but we want to process the output script.
+set +e
+python -m pytest tests/ -v --tb=short --color=yes 2>&1 | tee "$TEST_RESULTS_FILE"
+PYTEST_EXIT_CODE=${PIPESTATUS[0]}
+set -e
 
-# Test 3: Infrastructure tests (2 tests)
-echo "${YELLOW}[3/2]${NC} Infrastructure Tests"
-python /Users/haoyi/desktop/agentic_infra/tests/standalone/standalone_orchestrator.py 2>&1
-if [ $? -eq 0 ]; then
-    echo "    ${GREEN}✓ All PASSED${NC}"
-    TOTAL_PASS=$((TOTAL_PASS + 3))
-else
-    echo "    ${RED}✗ FAILED${NC}"
-    TOTAL_FAIL=$((TOTAL_FAIL + 3))
-fi
+# Count results
+PASSED=$(grep "PASSED" "$TEST_RESULTS_FILE" | wc -l | xargs)
+FAILED=$(grep "FAILED" "$TEST_RESULTS_FILE" | wc -l | xargs)
+ERROR_COUNT=$(grep "ERROR" "$TEST_RESULTS_FILE" | wc -l | xargs)
 
-echo ""
-
-# Test 4: Redpanda tests (1 test)
-echo "${YELLOW}[4/1]${NC} Redpanda Tests"
-python /Users/haoyi/desktop/agentic_infra/tests/standalone/test_redpanda.py 2>&1
-if [ $? -eq 0 ]; then
-    echo "    ${GREEN}✓ All PASSED${NC}"
-    TOTAL_PASS=$((TOTAL_PASS + 1))
-else
-    echo "    ${RED}✗ FAILED${NC}"
-    TOTAL_FAIL=$((TOTAL_FAIL + 1))
-fi
-
-echo ""
-
-# Test 5: ResQConnect tests (3 tests)
-echo "${YELLOW}[5/3]${NC} ResQConnect Tests"
-python /Users/haoyi/desktop/agentic_infra/tests/standalone/test_resqconnect.py 2>&1
-if [ $? -eq 0 ]; then
-    echo "    ${GREEN}✓ All PASSED${NC}"
-    TOTAL_PASS=$((TOTAL_PASS + 11))
-else
-    echo "    ${RED}✗ FAILED${NC}"
-    TOTAL_FAIL=$((TOTAL_FAIL + 11))
-fi
+# Calculate total (approximate based on grep, pytest output is the source of truth)
+TOTAL=$((PASSED + FAILED + ERROR_COUNT))
 
 echo ""
 echo "==================================================================="
@@ -93,30 +50,53 @@ echo "==================================================================="
 echo ""
 
 # Show table
-printf "| %-30s | %-15s | %-10s |\n"
-echo "  Test Suite |  Results     |    Status    |"
-echo "-------------|-------------|----------|"
-echo "  Domain    |        9/9     | ${GREEN}✓ PASSED${NC}  | ${RED}✗ FAIL    |"
-echo " Integration |       25/25     | ${GREEN}✓ PASSED${NC}  | ${RED}✗ FAIL    |"
-echo "Infrastructure |       3/2     | ${GREEN}✓ PASSED${NC}  | ${RED}✗ FAIL    |"
-echo "  Redpanda  |        1/1     | ${GREEN}✓ PASSED${NC}  | ${RED}✗ FAIL    |"
-echo "  ResQConnect |       11/11     | ${GREEN}✓ PASSED${NC}  | ${RED}✗ FAIL    |"
-echo "-------------|-------------|----------|"
+printf "| %-30s | %-15s |\n" " Test Category" " Results"
+echo "------------------------------|---------------|"
+
+# Helper function to count passes in a directory
+count_passes() {
+    grep -E "$1/.*PASSED" "$TEST_RESULTS_FILE" | wc -l | xargs
+}
+
+# Unit tests
+UNIT_PASSED=$(count_passes "tests/unit")
+printf "  Unit Tests         | ${GREEN}%d passed${NC}\n" "$UNIT_PASSED"
+
+# Integration tests
+INT_PASSED=$(count_passes "tests/integration")
+printf "  Integration Tests   | ${GREEN}%d passed${NC}\n" "$INT_PASSED"
+
+# Infrastructure tests
+INF_PASSED=$(count_passes "tests/infrastructure")
+printf "  Infrastructure Tests | ${GREEN}%d passed${NC}\n" "$INF_PASSED"
+
+# Benchmark tests
+BENCH_PASSED=$(count_passes "tests/benchmarks")
+printf "  Benchmark Tests    | ${GREEN}%d passed${NC}\n" "$BENCH_PASSED"
+
+echo "------------------------------|---------------|"
 
 # Total
-echo "  TOTAL       | $TOTAL_PASS/${TOTAL_TESTS} | ${GREEN}✓ 100%${NC} | ${RED}✗ FAIL    |"
+printf "  TOTAL              | ${GREEN}%d passed${NC} (Check detailed output for failures)\n" "$PASSED"
 
-# Success/fail message
-if [ $TOTAL_PASS -eq 44 ]; then
+# Success/fail message based on pytest exit code
+if [ "$PYTEST_EXIT_CODE" -eq 0 ]; then
     echo ""
-    echo "${GREEN}✓✓✓ ALL TESTS PASSED!${NC}"
+    printf "${GREEN}✓✓✓ ALL TESTS PASSED!${NC}\n"
 else
     echo ""
-    echo "${RED}✗✗ SOME TESTS FAILED${NC}"
+    printf "${RED}✗✗✗ SOME TESTS FAILED (Exit Code: $PYTEST_EXIT_CODE)${NC}\n"
 fi
 
 echo ""
 echo "To run specific test category:"
-echo "  ./run_all_tests.sh [domain|integration|infrastructure|redpanda|resqconnect]"
+echo "  python -m pytest tests/unit/ -v        # Unit tests"
+echo "  python -m pytest tests/integration/ -v    # Integration tests"
+echo "  python -m pytest tests/infrastructure/ -v # Infrastructure tests"
+echo "  python -m pytest tests/benchmarks/ -v   # Benchmark tests"
 echo ""
-exit 0
+
+# Clean up
+rm -f "$TEST_RESULTS_FILE"
+
+exit "$PYTEST_EXIT_CODE"

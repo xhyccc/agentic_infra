@@ -174,6 +174,9 @@ docker-compose down
 python benchmarks/performance.py
 ```
 
+For Titan Mode specific benchmarks, see [Titan Agent Testing](TITAN_AGENT_TESTING.md).
+
+
 ## Testing Best Practices
 
 1. **Unit Tests:**

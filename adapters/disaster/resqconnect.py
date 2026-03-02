@@ -5,13 +5,19 @@ specialized agents: metadata extraction, query refinement, plan generation.
 """
 
 import asyncio
-from typing import Any, Dict, List, Optional
+import re
+import time
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from enum import Enum
+from typing import Any, Dict, List
 from uuid import uuid4
 
-from core.domain import Agent, AgentCapability, AgentStatus, Task, TaskResult
-from core.application.usecases import AgentCoordinator, TaskOrchestrator, ContextManager
+from core.application.usecases import AgentCoordinator, ContextManager, TaskOrchestrator
+from core.domain import Agent, AgentCapability, ExecutionState, Task
+from core.domain.agents import AgentIdentity
+from core.domain.tasks import TaskArgument
+from core.domain.tenant import TenantBilling, TenantContext, TenantQuota
 from infrastructure.protocols.mcp.server import MCPServer, MCPTool
 
 
@@ -78,9 +84,6 @@ class MetadataExtractionAgent(Agent):
             coordinator: Agent coordination
             orchestrator: Task orchestration
         """
-        from uuid import UUID, uuid4
-        from core.domain.agents import AgentIdentity
-
         capabilities = [
             AgentCapability(
                 name="extract_metadata",
@@ -111,7 +114,7 @@ class MetadataExtractionAgent(Agent):
             capabilities=capabilities,
         )
 
-        super().__init__(identity=identity, status=AgentStatus.READY)
+        super().__init__(identity=identity)
         self.coordinator = coordinator
         self.orchestrator = orchestrator
 
@@ -127,8 +130,17 @@ class MetadataExtractionAgent(Agent):
         Returns:
             Structured disaster event
         """
-        task = await self.orchestrator.submit_task(
+        # Create Task object
+        task = Task(
             description=f"Extract metadata from report: {report_text[:100]}...",
+            created_by=self.identity.agent_id,
+            arguments=[
+                TaskArgument(name="report_text", value=report_text)
+            ]
+        )
+
+        await self.orchestrator.submit_task(
+            task=task,
             created_by=self.identity.agent_id,
         )
 
@@ -148,12 +160,31 @@ class MetadataExtractionAgent(Agent):
             reported_by="citizen",
         )
 
+        tenant_context = self._get_tenant_context()
+
         await self.orchestrator.execute_task(
             task=task,
             agent_id=self.identity.agent_id,
+            tenant_context=tenant_context,
         )
 
         return event
+
+    def _get_tenant_context(self) -> TenantContext:
+        """Create dummy tenant context for execution."""
+        tenant_id = "default-tenant"
+        now = datetime.utcnow()
+
+        return TenantContext(
+            tenant_id=tenant_id,
+            tenant_name="Default Tenant",
+            quota=TenantQuota(tenant_id=tenant_id),
+            billing=TenantBilling(
+                tenant_id=tenant_id,
+                billing_cycle_start=now,
+                billing_cycle_end=now + timedelta(days=30)
+            )
+        )
 
     def _classify_disaster_type(self, text: str) -> DisasterType:
         """Classify disaster type from text.
@@ -205,8 +236,6 @@ class MetadataExtractionAgent(Agent):
 
         Simple regex-based extraction.
         """
-        import re
-
         # Extract addresses
         address_pattern = r'\d+\s+[\w\s]+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr)[\s\d]*'
         addresses = re.findall(address_pattern, text)
@@ -244,9 +273,6 @@ class QueryRefinementAgent(Agent):
             coordinator: Agent coordination
             orchestrator: Task orchestration
         """
-        from uuid import UUID, uuid4
-        from core.domain.agents import AgentIdentity
-
         capabilities = [
             AgentCapability(
                 name="refine_query",
@@ -279,9 +305,25 @@ class QueryRefinementAgent(Agent):
             capabilities=capabilities,
         )
 
-        super().__init__(identity=identity, status=AgentStatus.READY)
+        super().__init__(identity=identity)
         self.coordinator = coordinator
         self.orchestrator = orchestrator
+
+    def _get_tenant_context(self) -> TenantContext:
+        """Create dummy tenant context for execution."""
+        tenant_id = "default-tenant"
+        now = datetime.utcnow()
+
+        return TenantContext(
+            tenant_id=tenant_id,
+            tenant_name="Default Tenant",
+            quota=TenantQuota(tenant_id=tenant_id),
+            billing=TenantBilling(
+                tenant_id=tenant_id,
+                billing_cycle_start=now,
+                billing_cycle_end=now + timedelta(days=30)
+            )
+        )
 
     async def refine(
         self,
@@ -297,8 +339,17 @@ class QueryRefinementAgent(Agent):
         Returns:
             Refined query with metadata
         """
-        task = await self.orchestrator.submit_task(
+        # Create Task object
+        task = Task(
             description=f"Refine query: {user_query}",
+            created_by=self.identity.agent_id,
+            arguments=[
+                TaskArgument(name="user_query", value=user_query)
+            ]
+        )
+
+        await self.orchestrator.submit_task(
+            task=task,
             created_by=self.identity.agent_id,
         )
 
@@ -306,9 +357,13 @@ class QueryRefinementAgent(Agent):
         refined_query = self._expand_query(user_query, context)
         resource_estimate = self._estimate_resources_from_context(context)
 
+        # Get tenant context
+        tenant_context = self._get_tenant_context()
+
         await self.orchestrator.execute_task(
             task=task,
             agent_id=self.identity.agent_id,
+            tenant_context=tenant_context,
         )
 
         return {
@@ -376,9 +431,6 @@ class PlanGenerationAgent(Agent):
             orchestrator: Task orchestration
             context_manager: Context management
         """
-        from uuid import UUID, uuid4
-        from core.domain.agents import AgentIdentity
-
         capabilities = [
             AgentCapability(
                 name="generate_response_plan",
@@ -411,10 +463,26 @@ class PlanGenerationAgent(Agent):
             capabilities=capabilities,
         )
 
-        super().__init__(identity=identity, status=AgentStatus.READY)
+        super().__init__(identity=identity)
         self.coordinator = coordinator
         self.orchestrator = orchestrator
         self.context_manager = context_manager
+
+    def _get_tenant_context(self) -> TenantContext:
+        """Create dummy tenant context for execution."""
+        tenant_id = "default-tenant"
+        now = datetime.utcnow()
+
+        return TenantContext(
+            tenant_id=tenant_id,
+            tenant_name="Default Tenant",
+            quota=TenantQuota(tenant_id=tenant_id),
+            billing=TenantBilling(
+                tenant_id=tenant_id,
+                billing_cycle_start=now,
+                billing_cycle_end=now + timedelta(days=30)
+            )
+        )
 
     async def generate_plan(
         self,
@@ -432,15 +500,25 @@ class PlanGenerationAgent(Agent):
         Returns:
             Response plan with allocation
         """
-        from uuid import uuid4
+        # Get tenant context
+        tenant_context = self._get_tenant_context()
 
         context = await self.context_manager.get_or_create_context(
             conversation_id=uuid4(),
             agent_id=self.identity.agent_id,
+            tenant_context=tenant_context,
         )
 
-        task = await self.orchestrator.submit_task(
+        task = Task(
             description=f"Generate response plan for {disaster_event.disaster_type.value}",
+            created_by=self.identity.agent_id,
+            arguments=[
+                TaskArgument(name="disaster_event_id", value=disaster_event.event_id)
+            ]
+        )
+
+        await self.orchestrator.submit_task(
+            task=task,
             created_by=self.identity.agent_id,
         )
 
@@ -455,14 +533,16 @@ class PlanGenerationAgent(Agent):
         await self.orchestrator.execute_task(
             task=task,
             agent_id=self.identity.agent_id,
+            tenant_context=tenant_context,
         )
 
         context.set_variable("generated_plan", plan)
         context.set_variable("plan_quality", quality_score)
-        await self.context_manager.save_execution_state(
+
+        await self.context_manager.save_session_rehydration(
             message_id=uuid4(),
             context=context,
-            status="completed",
+            status=ExecutionState.COMPLETED,
         )
 
         return plan
@@ -481,8 +561,6 @@ class PlanGenerationAgent(Agent):
         Returns:
             Response plan with phases and allocations
         """
-        import time
-
         return {
             "plan_id": str(uuid4()),
             "disaster_type": disaster_event.disaster_type.value,
@@ -577,8 +655,6 @@ class PlanGenerationAgent(Agent):
         Returns:
             Timeline with milestones
         """
-        import time
-
         return {
             "start_time": time.time(),
             "milestones": [

@@ -4,14 +4,12 @@ Manages task lifecycle across distributed agents.
 """
 
 import asyncio
-import json
-from typing import Any, Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 from dataclasses import dataclass, asdict, field
 from enum import Enum
 
-from core.domain import Task, TaskLifecycle
 from core.application.ports import CommunicationPort
-from .agent_card import A2ATask, A2ARequest, A2AResponse
+from .agent_card import A2ATask, A2ARequest, A2AResponse, A2ATaskStatus
 
 
 class OrchestratorState(Enum):

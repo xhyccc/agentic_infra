@@ -10,6 +10,7 @@ from pathlib import Path
 from uuid import uuid4, UUID
 from datetime import datetime
 from decimal import Decimal
+from unittest.mock import MagicMock
 
 # Add project root to Python path
 project_root = Path(__file__).parent.parent.parent
@@ -324,6 +325,7 @@ class TestTenantProvider:
         table_factory = MockTableFactory()
         tenant_adapter = create_tenant_adapter(
             tenant_id="test@testcorp.com",
+            boto3_client=MagicMock(),
         )
         
         tenant_provider = TenantProvider(
@@ -332,7 +334,7 @@ class TestTenantProvider:
         )
         
         # Create tenant first
-        await tenant_provider.create_tenant(
+        tenant = await tenant_provider.create_tenant(
             tenant_name="Test Corp",
             tenant_email="test@testcorp.com",
             quota_config=TenantQuotaConfig(
@@ -343,10 +345,10 @@ class TestTenantProvider:
         )
         
         # Get quota with stats
-        quota_with_stats = await tenant_provider.get_tenant_quota_with_stats("test@testcorp.com")
+        quota_with_stats = await tenant_provider.get_tenant_quota_with_stats(tenant.tenant_id)
         
         assert quota_with_stats is not None
-        assert quota_with_stats.tenant_id == "test@testcorp.com"
+        assert quota_with_stats.tenant_id == tenant.tenant_id
         assert quota_with_stats.config is not None
         print("✓ Retrieved quota with stats")
     
@@ -356,6 +358,7 @@ class TestTenantProvider:
         table_factory = MockTableFactory()
         tenant_adapter = create_tenant_adapter(
             tenant_id="test@testcorp.com",
+            boto3_client=MagicMock(),
         )
         
         tenant_provider = TenantProvider(
@@ -390,7 +393,7 @@ class TestEndToEndWorkflows:
         """Test complete tenant lifecycle."""
         table_factory = MockTableFactory()
         tenant_provider = TenantProvider(
-            tenant_adapter=create_tenant_adapter(tenant_id="test@testcorp.com"),
+            tenant_adapter=create_tenant_adapter(tenant_id="test@testcorp.com", boto3_client=MagicMock()),
             table_factory=table_factory,
         )
         

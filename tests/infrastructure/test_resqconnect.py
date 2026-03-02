@@ -130,12 +130,15 @@ class InMemoryCommunicationPort(CommunicationPort):
     async def publish_to_agent(self, agent_id: str, payload: dict):
         """Publish message to agent."""
         message = Message(
-            message_id=uuid4(),
-            sender_id=UUID("system"),
-            receiver_id=UUID(agent_id),
-            message_type=MessageType.TOOL_INVOCATION,
-            payload=payload,
-            timestamp=0,
+            role="system",
+            content=str(payload),
+            metadata={
+                "message_id": str(uuid4()),
+                "sender_id": "system",
+                "receiver_id": agent_id,
+                "type": "tool_invocation",
+                "payload": payload,
+            }
         )
         self._messages.append(message)
 
@@ -182,8 +185,10 @@ async def metadata_agent():
     task_repo = InMemoryTaskRepository()
     comm_port = InMemoryCommunicationPort()
     coord = AgentCoordinator(
+        tenant_id="test_tenant",
         agent_repository=agent_repo,
         task_repository=task_repo,
+        state_repository=InMemoryStateRepository(),
         communication_port=comm_port,
     )
     orchestrator = TaskOrchestrator(
@@ -204,8 +209,10 @@ async def query_agent():
     task_repo = InMemoryTaskRepository()
     comm_port = InMemoryCommunicationPort()
     coord = AgentCoordinator(
+        tenant_id="test_tenant",
         agent_repository=agent_repo,
         task_repository=task_repo,
+        state_repository=InMemoryStateRepository(),
         communication_port=comm_port,
     )
     orchestrator = TaskOrchestrator(
@@ -226,8 +233,10 @@ async def plan_agent():
     task_repo = InMemoryTaskRepository()
     comm_port = InMemoryCommunicationPort()
     coord = AgentCoordinator(
+        tenant_id="test_tenant",
         agent_repository=agent_repo,
         task_repository=task_repo,
+        state_repository=InMemoryStateRepository(),
         communication_port=comm_port,
     )
     orchestrator = TaskOrchestrator(
@@ -235,6 +244,7 @@ async def plan_agent():
         state_repository=InMemoryStateRepository(),
     )
     context_manager = ContextManager(
+        tenant_id="test_tenant",
         state_repository=InMemoryStateRepository(),
     )
 

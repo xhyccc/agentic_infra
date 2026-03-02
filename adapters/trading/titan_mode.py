@@ -109,8 +109,8 @@ class TitanModeAgent(Agent):
 
         super().__init__(
             identity=identity,
-            status=AgentStatus.READY,
         )
+        self.status = AgentStatus.READY
 
         self.coordinator = coordinator
         self.orchestrator = orchestrator
@@ -404,15 +404,45 @@ Format your response as JSON:
             print(f"Risk engine vetoed trade: {decision.reasoning}")
             return False
 
-        # Execute via MCP tool
-        task = await self.orchestrator.submit_task(
+        # Imports
+        from datetime import datetime
+        from core.domain import Task
+        from core.domain.tenant import TenantContext, TenantBilling, TenantQuota
+
+        # Create Task object
+        task = Task(
             description=f"Execute {decision.action} trade for decision",
             created_by=self.identity.agent_id,
+        )
+
+        # Get tenant ID from coordinator (which should have it)
+        # Using getattr as fallback if internal structure differs
+        tenant_id = getattr(self.coordinator, "_tenant_id", "default-tenant")
+        
+        # Submit task
+        await self.orchestrator.submit_task(
+            task=task,
+            created_by=self.identity.agent_id,
+            tenant_id=tenant_id
+        )
+
+        # Create minimal tenant context for execution
+        # In a real system, this would be retrieved from context manager
+        tenant_context = TenantContext(
+            tenant_id=tenant_id,
+            tenant_name="Titan Tenant",
+            billing=TenantBilling(
+                tenant_id=tenant_id,
+                billing_cycle_start=datetime.utcnow(),
+                billing_cycle_end=datetime.utcnow(),
+            ),
+            quota=TenantQuota(tenant_id=tenant_id)
         )
 
         result = await self.orchestrator.execute_task(
             task=task,
             agent_id=self.identity.agent_id,
+            tenant_context=tenant_context
         )
 
         return result.success

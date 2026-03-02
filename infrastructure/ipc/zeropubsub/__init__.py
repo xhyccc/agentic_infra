@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Any, Optional, Dict
 from uuid import uuid4
 
-from core.domain import Message, MessageType
+from core.domain.ipc import IpcMessage as Message, MessageType
 
 
 class Iceoryx2Publisher:
